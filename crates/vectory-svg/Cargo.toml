@@ -1,0 +1,8 @@
+[package]
+name = "vectory-svg"
+description = "SVG model, parsing, paths, transforms, and coverage"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
