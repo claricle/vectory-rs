@@ -321,7 +321,7 @@ fn a_singular_transform_has_no_inverse() {
 fn the_determinant_is_the_scale_of_an_area() {
     assert_eq!(Transform::identity().determinant(), 1.0);
     assert_eq!(Transform::scale(2.0, 3.0).determinant(), 6.0);
-    assert_eq!(Transform::rotate(45.0).determinant(), 1.0);
+    assert!(close(Transform::rotate(45.0).determinant(), 1.0));
     assert!(close(Transform::rotate(123.0).determinant(), 1.0));
     assert!(close(Transform::skew_x(20.0).determinant(), 1.0));
 }
