@@ -4,6 +4,9 @@ members = [
     "crates/vectory-svg",
     "crates/vectory-vim",
 ]
+# The fuzz crate needs a nightly sanitizer build, so it is its own workspace and
+# `cargo fuzz` drives it. Nothing in the workspace depends on it.
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "0.1.0"
