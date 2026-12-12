@@ -6,3 +6,7 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+
+[dependencies]
+vectory-svg = { path = "../vectory-svg", version = "0.1.0" }
+thiserror = "2.0"
