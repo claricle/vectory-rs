@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+  <g transform="translate(10,20) scale(2)">
+    <g transform="rotate(45 100 100)">
+      <rect x="0" y="0" width="10" height="20"/>
+      <path d="M0 0 L10 10"/>
+    </g>
+    <circle cx="5" cy="5" r="3" transform="translate(1,2)"/>
+  </g>
+  <line x1="0" y1="0" x2="10" y2="0" transform="matrix(2,0,0,2,5,5) skewX(30)"/>
+</svg>
