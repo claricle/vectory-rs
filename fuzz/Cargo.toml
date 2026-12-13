@@ -1,0 +1,29 @@
+[package]
+name = "vectory-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "BSD-2-Clause"
+description = "Fuzz targets for the vectory crates, excluded from the workspace"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+vectory-svg = { path = "../crates/vectory-svg" }
+vectory-vim = { path = "../crates/vectory-vim" }
+
+[[bin]]
+name = "parse_svg"
+path = "fuzz_targets/parse_svg.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_path"
+path = "fuzz_targets/parse_path.rs"
+test = false
+doc = false
+bench = false

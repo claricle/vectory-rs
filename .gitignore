@@ -1,3 +1,9 @@
 /target
 /pkg
 Cargo.lock
+
+# The fuzz crate is its own workspace, so its build output is not covered by the
+# root target directory.
+/fuzz/target
+/fuzz/artifacts
+/fuzz/corpus
