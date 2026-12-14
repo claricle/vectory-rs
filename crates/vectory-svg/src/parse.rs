@@ -9,11 +9,9 @@ use crate::model::{Attribute, AttributeValue, SvgDocument, SvgElementName, SvgNo
 /// geometry-bearing attribute must hold a value the model can type. Nothing else
 /// is validated: paint, CSS, and unknown elements pass through as written.
 ///
-/// Attributes in a namespace other than `xlink` and the XML namespace are
-/// skipped, because the model has no place to keep a namespace declaration and
-/// emitting a prefixed name without one would produce XML that cannot be read
-/// back. In practice these are editor metadata attributes, never rendering
-/// semantics.
+/// Unknown namespaced attributes keep their qualified names, raw values, and
+/// the bindings needed to serialize them. Bindings are stored on each node that
+/// uses them, including when the source declaration was on an ancestor.
 ///
 /// # Errors
 ///
@@ -38,10 +36,37 @@ pub fn parse(text: &str) -> Result<SvgDocument, SvgError> {
 fn convert_node(node: roxmltree::Node<'_, '_>) -> Result<SvgNode, SvgError> {
     let name = SvgElementName::from_name(node.tag_name().name());
     let mut attributes = Vec::new();
+    let mut namespaces = Vec::new();
     for attribute in node.attributes() {
         let key = match Attribute::from_name(attribute.name(), attribute.namespace()) {
             Some(key) => key,
-            None => continue,
+            None => {
+                // Positions retain the actual prefix, even when several prefixes
+                // (or the default namespace) refer to the same URI.
+                let qualified = &node.document().input_text()[attribute.range_qname()];
+                let prefix = qualified.split(':').next().unwrap_or_default();
+                let prefix = if prefix == "xlink" {
+                    // Known XLink attributes use a canonical prefix. Reserve it
+                    // even if the source used that spelling for a foreign URI.
+                    let mut index = 1;
+                    loop {
+                        let candidate = format!("xlink_{index}");
+                        if node.lookup_namespace_uri(Some(&candidate)).is_none() {
+                            break candidate;
+                        }
+                        index += 1;
+                    }
+                } else {
+                    prefix.to_string()
+                };
+                if !namespaces.iter().any(|(name, _)| name == &prefix) {
+                    namespaces.push((
+                        prefix.clone(),
+                        attribute.namespace().unwrap_or_default().to_string(),
+                    ));
+                }
+                Attribute::Other(format!("{prefix}:{}", attribute.name()))
+            }
         };
         let value = AttributeValue::parse(&key, attribute.value())?;
         attributes.push((key, value));
@@ -61,6 +86,7 @@ fn convert_node(node: roxmltree::Node<'_, '_>) -> Result<SvgNode, SvgError> {
     Ok(SvgNode {
         name,
         attributes,
+        namespaces,
         children,
         text,
     })

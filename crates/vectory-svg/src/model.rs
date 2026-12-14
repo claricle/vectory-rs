@@ -257,8 +257,8 @@ impl Attribute {
     /// Maps a name in an optional namespace to an attribute.
     ///
     /// The `xlink` and XML namespaces are recognized; every other namespace
-    /// yields `None`, and the parser skips such attributes rather than emit a
-    /// prefix it cannot declare.
+    /// yields `None`. The parser preserves those attributes as [`Attribute::Other`]
+    /// with a qualified name and records their bindings in [`SvgNode::namespaces`].
     pub fn from_name(name: &str, namespace: Option<&str>) -> Option<Self> {
         match namespace {
             Some(XLINK_NAMESPACE) => match name {
@@ -671,6 +671,11 @@ pub struct SvgNode {
     pub name: SvgElementName,
     /// The element's attributes, in source order.
     pub attributes: Vec<(Attribute, AttributeValue)>,
+    /// Prefix/URI bindings needed by this node's unknown namespaced attributes,
+    /// in first-use order. Inherited bindings are copied onto the node that uses
+    /// them; unused declarations and the implicit XML binding are not retained.
+    /// The `xlink` prefix is reserved for the canonical XLink namespace.
+    pub namespaces: Vec<(String, String)>,
     /// The element's child elements, in source order.
     pub children: Vec<SvgNode>,
     /// The element's own text, with leading and trailing whitespace removed.
@@ -686,6 +691,7 @@ impl SvgNode {
         Self {
             name,
             attributes: Vec::new(),
+            namespaces: Vec::new(),
             children: Vec::new(),
             text: None,
         }
