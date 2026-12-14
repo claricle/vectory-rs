@@ -24,6 +24,7 @@ use crate::transform::Transform;
 
 /// One command of a path, with absolute coordinates.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum PathCommand {
     /// `M` — start a new subpath.
     MoveTo(Point),

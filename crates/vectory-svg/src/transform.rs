@@ -21,6 +21,7 @@ use crate::number::{self, NumberError};
 
 /// A two-dimensional affine transform.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Transform {
     /// Matrix entry `a`, the x scale component.
     pub a: f64,

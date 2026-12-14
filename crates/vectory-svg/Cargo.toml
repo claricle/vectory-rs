@@ -7,7 +7,14 @@ authors.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+serde = ["dep:serde"]
+
 [dependencies]
 roxmltree = "0.21"
 thiserror = "2.0"
+<<<<<<< HEAD
 serde_json = "1.0.154"
+=======
+serde = { version = "1.0.230", features = ["derive"], optional = true }
+>>>>>>> origin/main
