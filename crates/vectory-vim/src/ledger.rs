@@ -1,4 +1,4 @@
-//! The loss ledger: what a conversion dropped.
+//! Ledgers for capability comparisons and document conversion losses.
 //!
 //! Every conversion from SVG reports what it could not carry, so that a caller
 //! never has to guess whether a drawing is the whole document. A ledger entry
@@ -11,6 +11,55 @@
 //! covered by the entry for the element itself.
 
 use std::fmt;
+
+use crate::capability::Capability;
+use crate::receipts::Json;
+
+/// The effect of converting a feature from the source model to the target model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CapabilityEffect {
+    /// The target supports the feature at least as well as the source.
+    Kept,
+    /// The source fully supports the feature, and the target supports it partly.
+    Approximated,
+    /// The source supports the feature, and the target does not.
+    Dropped,
+}
+
+impl CapabilityEffect {
+    /// The effect's JSON identifier.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Kept => "kept",
+            Self::Approximated => "approximated",
+            Self::Dropped => "dropped",
+        }
+    }
+}
+
+/// One model-level capability comparison, independent of a particular document.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CapabilityEntry {
+    /// The feature compared.
+    pub feature: Capability,
+    /// What happens to the feature going from source to target.
+    pub effect: CapabilityEffect,
+}
+
+impl CapabilityEntry {
+    /// Serializes this entry as a JSON object with `feature` and `effect` keys.
+    pub fn to_json(self) -> Json {
+        Json::object(vec![
+            ("feature", Json::String(self.feature.as_str().into())),
+            ("effect", Json::String(self.effect.as_str().into())),
+        ])
+    }
+
+    /// Serializes a capability ledger as an ordered JSON array.
+    pub fn ledger_json(entries: &[Self]) -> Json {
+        Json::array(entries.iter().map(|entry| entry.to_json()).collect())
+    }
+}
 
 /// Why something is missing from a drawing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
