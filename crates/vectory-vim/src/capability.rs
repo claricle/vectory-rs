@@ -9,14 +9,17 @@
 //! `Support::Partial` is what makes an entry appear when the part the model
 //! keeps is not the whole meaning.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::ledger::{CapabilityEffect, CapabilityEntry};
+use crate::receipts::Json;
 
 /// How much of something the model represents.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Support {
-    /// The model represents all of it.
+    /// The model has a typed form and interprets it.
     Full,
-    /// The model keeps part of it; the rest is reported as a loss.
+    /// The model keeps it as raw content, or keeps only part of it.
     Partial,
     /// The model keeps none of it, and reports it as a loss.
     None,
@@ -26,6 +29,149 @@ impl Support {
     /// Returns `true` when the model keeps nothing.
     pub fn is_none(self) -> bool {
         self == Self::None
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::Partial => "partial",
+            Self::None => "none",
+        }
+    }
+}
+
+/// A feature that can be compared across models.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Capability {
+    /// Opacity and paint alpha.
+    Transparency,
+    /// Linear gradient shading.
+    LinearShading,
+    /// Radial gradient shading.
+    RadialShading,
+    /// Mesh gradient shading.
+    MeshShading,
+    /// Clip paths applied to drawing content.
+    Clipping,
+    /// Text runs and their layout.
+    TextSemantics,
+    /// Colors in the sRGB color space.
+    Srgb,
+    /// Colors specified in other color spaces.
+    NonSrgb,
+}
+
+impl Capability {
+    /// Features in declaration and diff output order.
+    pub const ALL: [Self; 8] = [
+        Self::Transparency,
+        Self::LinearShading,
+        Self::RadialShading,
+        Self::MeshShading,
+        Self::Clipping,
+        Self::TextSemantics,
+        Self::Srgb,
+        Self::NonSrgb,
+    ];
+
+    /// The feature's JSON identifier.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Transparency => "transparency",
+            Self::LinearShading => "shadings.linear",
+            Self::RadialShading => "shadings.radial",
+            Self::MeshShading => "shadings.mesh",
+            Self::Clipping => "clipping",
+            Self::TextSemantics => "text_semantics",
+            Self::Srgb => "color_spaces.srgb",
+            Self::NonSrgb => "color_spaces.non_srgb",
+        }
+    }
+}
+
+/// The support a model declares for each capability.
+#[derive(Debug, Clone)]
+pub struct Capabilities {
+    levels: BTreeMap<Capability, Support>,
+}
+
+impl Capabilities {
+    /// Declares support levels. Features omitted from the declaration have no support.
+    /// If a feature is listed more than once, the last level wins.
+    pub fn new(levels: impl IntoIterator<Item = (Capability, Support)>) -> Self {
+        Self {
+            levels: levels.into_iter().collect(),
+        }
+    }
+
+    /// The capabilities of the current VIM drawing model.
+    pub fn vim() -> Self {
+        use Capability::*;
+
+        Self::new(Capability::ALL.map(|feature| {
+            let level = match feature {
+                Transparency | Srgb => Support::Full,
+                // Paint::Uri keeps the reference regardless of shading type.
+                LinearShading | RadialShading | MeshShading => Support::Partial,
+                Clipping | TextSemantics | NonSrgb => Support::None,
+            };
+            (feature, level)
+        }))
+    }
+
+    /// The capabilities of the current SVG document model.
+    pub fn svg() -> Self {
+        use Capability::*;
+
+        Self::new(Capability::ALL.map(|feature| {
+            let level = match feature {
+                // Opacity and paint values are kept as text.
+                Transparency | Srgb | NonSrgb => Support::Partial,
+                // These elements are kept in the tree without interpretation.
+                LinearShading | RadialShading | MeshShading | Clipping | TextSemantics => {
+                    Support::Partial
+                }
+            };
+            (feature, level)
+        }))
+    }
+
+    /// Returns the model's level of support for a feature.
+    pub fn support(&self, feature: Capability) -> Support {
+        self.levels.get(&feature).copied().unwrap_or(Support::None)
+    }
+
+    /// Compares this source declaration to a target, with one entry per feature.
+    ///
+    /// Equal levels and improvements are kept. A decrease from full to partial
+    /// is approximated, and a decrease to no support is dropped.
+    pub fn diff(&self, target: &Self) -> Vec<CapabilityEntry> {
+        Capability::ALL
+            .into_iter()
+            .map(|feature| {
+                let effect = match (self.support(feature), target.support(feature)) {
+                    (Support::Full, Support::Partial) => CapabilityEffect::Approximated,
+                    (Support::Full | Support::Partial, Support::None) => CapabilityEffect::Dropped,
+                    _ => CapabilityEffect::Kept,
+                };
+                CapabilityEntry { feature, effect }
+            })
+            .collect()
+    }
+
+    /// Serializes the declaration as a JSON object from feature IDs to support levels.
+    pub fn to_json(&self) -> Json {
+        Json::object(
+            Capability::ALL
+                .into_iter()
+                .map(|feature| {
+                    (
+                        feature.as_str(),
+                        Json::String(self.support(feature).as_str().into()),
+                    )
+                })
+                .collect(),
+        )
     }
 }
 
