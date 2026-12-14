@@ -86,6 +86,9 @@ pub fn report(document: &SvgDocument) -> CoverageReport {
             *report.untyped_elements.entry(name.clone()).or_insert(0) += 1;
         }
         for (attribute, _) in &node.attributes {
+            if attribute.as_str() == "xmlns" {
+                continue;
+            }
             if let Attribute::Other(name) = attribute {
                 *report.untyped_attributes.entry(name.clone()).or_insert(0) += 1;
             }
@@ -131,6 +134,9 @@ pub fn counters(document: &SvgDocument) -> serde_json::Value {
         *bucket.entry(name).or_default() += 1;
 
         for (attribute, _) in &node.attributes {
+            if attribute.as_str() == "xmlns" {
+                continue;
+            }
             let bucket = match attribute {
                 Attribute::Other(_) => &mut attributes.unknown,
                 _ if GEOMETRY_ATTRIBUTES.contains(attribute) => &mut attributes.supported,
