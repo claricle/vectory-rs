@@ -413,6 +413,7 @@ impl fmt::Display for Attribute {
 
 /// The rectangle of user space a viewport maps, as `viewBox` describes it.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ViewBox {
     /// Smallest x coordinate of the rectangle.
     pub min_x: f64,

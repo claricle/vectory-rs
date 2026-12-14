@@ -4,6 +4,7 @@ use std::ops::{Add, Mul, Sub};
 
 /// A point in SVG user space.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Point {
     /// Horizontal coordinate.
     pub x: f64,
