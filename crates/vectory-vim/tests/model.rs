@@ -82,3 +82,49 @@ fn group_transform_composes_outside_child_transform() {
     );
     assert_eq!(group.geometry, Geometry::Group(vec![child]));
 }
+
+#[cfg(feature = "serde")]
+#[test]
+fn drawing_round_trips_through_serde_json() -> Result<(), serde_json::Error> {
+    let mut drawing = Drawing::new(640.0, 480.0);
+    drawing.view_box = Some(ViewBox {
+        min_x: -10.0,
+        min_y: -20.0,
+        width: 320.0,
+        height: 240.0,
+    });
+    drawing
+        .metadata
+        .push(("title".into(), "Sample drawing".into()));
+    let mut path = Shape::new(
+        Geometry::Path(vec![
+            PathCommand::MoveTo(Point::new(2.0, 4.0)),
+            PathCommand::ArcTo {
+                rx: 10.0,
+                ry: 6.0,
+                x_axis_rotation: 30.0,
+                large_arc: true,
+                sweep: false,
+                end: Point::new(12.0, 8.0),
+            },
+            PathCommand::Close,
+        ]),
+        Style {
+            fill: Some(Paint::Color(Color::rgba(10, 20, 30, 128))),
+            stroke: Some(Paint::Color(Color::WHITE)),
+            stroke_width: 2.5,
+            stroke_linecap: Linecap::Round,
+            stroke_linejoin: Linejoin::Bevel,
+            opacity: 0.75,
+            ..Style::default()
+        },
+    );
+    path.transform = Transform::new(2.0, 0.5, -0.25, 3.0, 10.0, 20.0);
+    drawing
+        .shapes
+        .push(Shape::new(Geometry::Group(vec![path]), Style::default()));
+
+    let json = serde_json::to_string(&drawing)?;
+    assert_eq!(serde_json::from_str::<Drawing>(&json)?, drawing);
+    Ok(())
+}

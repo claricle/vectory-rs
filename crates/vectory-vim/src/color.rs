@@ -13,6 +13,7 @@ use std::fmt;
 
 /// An 8-bit sRGB color.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Color {
     /// Red component.
     pub red: u8,
