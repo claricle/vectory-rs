@@ -20,3 +20,40 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --workspace
+
+  receipts:
+    name: Measured correctness receipts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      # Every count in the receipt is measured from this checkout: the grammar
+      # and element counts come from the tables the parsers are built from, and
+      # the corpus statistics from parsing the committed fixtures.
+      - name: Emit the receipt
+        run: cargo run -p vectory-vim --example receipts -- --out receipts-vectory.json
+      - name: Check the receipt is JSON
+        run: python3 -m json.tool receipts-vectory.json > /dev/null
+      - name: Upload the receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: receipts-vectory
+          path: receipts-vectory.json
+
+  wasm:
+    name: Build for the browser target
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      # Proof that the crates compile for wasm32-unknown-unknown, which is the
+      # target a browser build needs. Nothing is published: this only shows the
+      # target is reachable.
+      - name: Add the target
+        run: rustup target add wasm32-unknown-unknown
+      - name: Build the workspace
+        run: cargo build --target wasm32-unknown-unknown --workspace

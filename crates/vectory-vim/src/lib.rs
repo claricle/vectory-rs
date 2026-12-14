@@ -31,6 +31,13 @@
 //! `from_svg(to_svg(from_svg(d)))` equals `from_svg(d)`, and the geometry of
 //! `to_svg(from_svg(d))` equals the geometry of `d` with its transforms applied,
 //! within floating point rounding.
+//!
+//! # Receipts
+//!
+//! [`receipts`] measures what that is worth: the grammar and element counts are
+//! read back from the tables the parsers are built from, and the corpus
+//! statistics from running the committed fixtures through them. Nothing it
+//! reports is written down by hand.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![deny(
@@ -46,6 +53,7 @@ pub mod color;
 pub mod error;
 pub mod ledger;
 pub mod model;
+pub mod receipts;
 pub mod transformer;
 
 pub use color::Color;
