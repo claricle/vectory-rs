@@ -7,7 +7,8 @@
 //! * Elements are indented two spaces per level and occupy one line each; an
 //!   element with no children and no text closes itself.
 //! * The root element carries the SVG namespace declaration, and the `xlink`
-//!   declaration when the document uses `xlink:href`.
+//!   declaration when the document uses any XLink attribute. Foreign attribute
+//!   namespace bindings are declared on each element that uses them.
 //! * Attributes keep source order. Path data, transform lists, points, lengths,
 //!   and viewBox values are written in a fixed form: arguments separated by one
 //!   space, no commas, angles in degrees.
@@ -48,12 +49,12 @@ impl fmt::Display for SvgDocument {
     }
 }
 
-/// Returns `true` when the subtree holds an `xlink:href` attribute.
+/// Returns `true` when the subtree holds an XLink attribute.
 fn uses_xlink(node: &SvgNode) -> bool {
     node.descendants().any(|node| {
         node.attributes
             .iter()
-            .any(|(attribute, _)| attribute == &crate::model::Attribute::XlinkHref)
+            .any(|(attribute, _)| attribute.as_str().starts_with("xlink:"))
     })
 }
 
@@ -66,7 +67,14 @@ fn write_element(output: &mut String, node: &SvgNode, depth: usize, namespaces: 
         output.push(' ');
         output.push_str(name);
         output.push_str("=\"");
-        output.push_str(value);
+        push_escaped_attribute(output, value);
+        output.push('"');
+    }
+    for (prefix, uri) in &node.namespaces {
+        output.push_str(" xmlns:");
+        output.push_str(prefix);
+        output.push_str("=\"");
+        push_escaped_attribute(output, uri);
         output.push('"');
     }
     for (attribute, value) in &node.attributes {
