@@ -48,12 +48,12 @@ impl fmt::Display for SvgDocument {
     }
 }
 
-/// Returns `true` when the subtree holds an attribute using the `xlink` prefix.
+/// Returns `true` when the subtree holds an `xlink:href` attribute.
 fn uses_xlink(node: &SvgNode) -> bool {
     node.descendants().any(|node| {
         node.attributes
             .iter()
-            .any(|(attribute, _)| attribute.as_str().starts_with("xlink:"))
+            .any(|(attribute, _)| attribute == &crate::model::Attribute::XlinkHref)
     })
 }
 
@@ -63,13 +63,6 @@ fn write_element(output: &mut String, node: &SvgNode, depth: usize, namespaces: 
     output.push('<');
     output.push_str(node.name.as_str());
     for (name, value) in namespaces {
-        if node
-            .attributes
-            .iter()
-            .any(|(attribute, _)| attribute.as_str() == *name)
-        {
-            continue;
-        }
         output.push(' ');
         output.push_str(name);
         output.push_str("=\"");

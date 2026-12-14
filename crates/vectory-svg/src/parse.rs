@@ -8,12 +8,9 @@ use crate::model::{Attribute, AttributeValue, SvgDocument, SvgElementName, SvgNo
 /// The XML must be well formed, its root element must be `svg`, and every
 /// geometry-bearing attribute must hold a value the model can type. Nothing else
 /// is validated: paint, CSS, and unknown elements pass through as written.
-/// Elements in foreign namespaces and their retained attributes are unknown;
-/// their attribute values are not interpreted as SVG geometry. Namespace-free
-/// elements are treated as SVG for compatibility with standalone fragments.
 ///
 /// Attributes in a namespace other than `xlink` and the XML namespace are
-/// skipped, because the model does not retain their prefix declarations and
+/// skipped, because the model has no place to keep a namespace declaration and
 /// emitting a prefixed name without one would produce XML that cannot be read
 /// back. In practice these are editor metadata attributes, never rendering
 /// semantics.
@@ -39,40 +36,12 @@ pub fn parse(text: &str) -> Result<SvgDocument, SvgError> {
 
 /// Converts one XML element into a model node.
 fn convert_node(node: roxmltree::Node<'_, '_>) -> Result<SvgNode, SvgError> {
-    let tag = node.tag_name();
-    let is_svg = tag.namespace().is_none() || tag.namespace() == Some(crate::model::SVG_NAMESPACE);
-    let name = if is_svg {
-        SvgElementName::from_name(tag.name())
-    } else {
-        SvgElementName::Other(tag.name().to_string())
-    };
+    let name = SvgElementName::from_name(node.tag_name().name());
     let mut attributes = Vec::new();
-    // The serializer uses the SVG default namespace at the root. Preserve
-    // foreign defaults and transitions back to SVG without retaining prefixes.
-    let parent_namespace = node
-        .parent_element()
-        .and_then(|parent| parent.tag_name().namespace());
-    let foreign_parent =
-        parent_namespace.is_some() && parent_namespace != Some(crate::model::SVG_NAMESPACE);
-    if !is_svg || foreign_parent {
-        attributes.push((
-            Attribute::Other("xmlns".to_string()),
-            AttributeValue::Text(
-                tag.namespace()
-                    .unwrap_or(crate::model::SVG_NAMESPACE)
-                    .to_string(),
-            ),
-        ));
-    }
     for attribute in node.attributes() {
         let key = match Attribute::from_name(attribute.name(), attribute.namespace()) {
             Some(key) => key,
             None => continue,
-        };
-        let key = if is_svg {
-            key
-        } else {
-            Attribute::Other(key.as_str().to_string())
         };
         let value = AttributeValue::parse(&key, attribute.value())?;
         attributes.push((key, value));

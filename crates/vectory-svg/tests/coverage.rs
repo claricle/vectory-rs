@@ -62,7 +62,7 @@ fn typed_elements_have_exactly_one_status() {
 }
 
 #[test]
-fn foreign_elements_and_their_attributes_are_unknown() {
+fn foreign_elements_use_existing_local_name_classification() {
     for xml in [
         r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:o="urn:other"><o:rect x="1"/><o:title/></svg>"#,
         r#"<svg><rect xmlns="urn:other" x="1"/><title xmlns="urn:other"/></svg>"#,
@@ -76,11 +76,11 @@ fn foreign_elements_and_their_attributes_are_unknown() {
             counters(&document),
             serde_json::json!({
                 "attributes": {
-                    "partly_supported": {}, "supported": {}, "unknown": { "x": 1 },
+                    "partly_supported": {}, "supported": { "x": 1 }, "unknown": {},
                 },
                 "elements": {
-                    "partly_supported": {}, "supported": { "svg": 1 },
-                    "unknown": { "rect": 1, "title": 1 },
+                    "partly_supported": { "title": 1 },
+                    "supported": { "svg": 1, "rect": 1 }, "unknown": {},
                 },
             })
         );
@@ -88,11 +88,11 @@ fn foreign_elements_and_their_attributes_are_unknown() {
 }
 
 #[test]
-fn foreign_geometry_is_text_and_svg_descendants_still_count() {
+fn foreign_geometry_and_svg_descendants_use_existing_typed_model() {
     let document = SvgDocument::parse(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:o="urn:other" xmlns:s="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><o:path d="foreign data" transform="foreign transform" x="foreign length" xlink:href="#item"><s:rect x="1"/><s:title/></o:path></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" xmlns:o="urn:other" xmlns:s="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><o:path d="M0 0" transform="translate(1)" x="2" xlink:href="#item"><s:rect x="1"/><s:title/></o:path></svg>"##,
     )
-    .expect("foreign attributes are not SVG geometry");
+    .expect("foreign attributes use existing geometry parsing");
     let serialized = document.to_string();
     let reparsed = SvgDocument::parse(&serialized).expect("serialized mixed namespaces");
     assert_eq!(counters(&reparsed), counters(&document));
@@ -101,12 +101,12 @@ fn foreign_geometry_is_text_and_svg_descendants_still_count() {
         counters(&document),
         serde_json::json!({
             "attributes": {
-                "partly_supported": {}, "supported": { "x": 1 },
-                "unknown": { "d": 1, "transform": 1, "x": 1, "xlink:href": 1 },
+                "partly_supported": { "xlink:href": 1 },
+                "supported": { "d": 1, "transform": 1, "x": 2 }, "unknown": {},
             },
             "elements": {
                 "partly_supported": { "title": 1 },
-                "supported": { "svg": 1, "rect": 1 }, "unknown": { "path": 1 },
+                "supported": { "svg": 1, "rect": 1, "path": 1 }, "unknown": {},
             },
         })
     );
@@ -134,4 +134,37 @@ fn element_support_depends_only_on_the_name() {
             },
         })
     );
+}
+
+#[test]
+fn coverage_preserves_existing_namespace_parsing_and_serialization() {
+    let document = SvgDocument::parse(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:o="urn:other"><o:rect x="1"><title/></o:rect></svg>"#,
+    ).expect("valid mixed namespaces");
+    assert_eq!(document.root.children[0].name, SvgElementName::Rect);
+    assert_eq!(document.root.children[0].attributes.len(), 1);
+    assert!(document.root.children[0].children[0].attributes.is_empty());
+    assert_eq!(
+        document.to_string(),
+        concat!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\">\n",
+            "  <rect x=\"1\">\n",
+            "    <title/>\n",
+            "  </rect>\n",
+            "</svg>\n",
+        )
+    );
+}
+
+#[test]
+fn coverage_does_not_make_foreign_geometry_opaque() {
+    for attribute in [
+        r#"d="foreign data""#,
+        r#"transform="foreign transform""#,
+        r#"x="foreign length""#,
+    ] {
+        let xml = format!(r#"<svg xmlns:o="urn:other"><o:path {attribute}/></svg>"#);
+        assert!(SvgDocument::parse(&xml).is_err(), "{attribute}");
+    }
 }
