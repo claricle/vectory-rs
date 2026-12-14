@@ -181,6 +181,48 @@ fn all_seven_primitives_become_paths_without_approximating_arcs() {
 }
 
 #[test]
+fn zero_width_rectangles_remain_non_rendering_paths() {
+    assert_non_rendering_rectangle(0, 50);
+}
+
+#[test]
+fn zero_height_rectangles_remain_non_rendering_paths() {
+    assert_non_rendering_rectangle(50, 0);
+}
+
+fn assert_non_rendering_rectangle(width: u32, height: u32) {
+    for radius in [0, 8] {
+        for transform in ["", "translate(5 7) scale(2 3)", "rotate(30)"] {
+            let source = format!(
+                r#"<svg width="100" height="100">
+                    <g transform="{transform}" fill="none" stroke="black" stroke-width="4">
+                        <rect x="10" y="10" width="{width}" height="{height}" rx="{radius}" ry="{radius}"/>
+                    </g>
+                </svg>"#
+            );
+            let document = SvgDocument::parse(&source).expect("rectangle parses");
+            let (drawing, losses) = vectory::svg_to_vim(&document).expect("rectangle converts");
+            assert!(losses.is_empty(), "{source}: {losses:?}");
+            let shapes = leaves(&drawing.shapes);
+            assert_eq!(shapes.len(), 1);
+            assert_eq!(shapes[0].style.stroke, Some(Paint::Color(Color::BLACK)));
+            assert_eq!(shapes[0].style.stroke_width, 4.0);
+            assert!(
+                path(shapes[0]).is_empty(),
+                "zero-sized rectangle must not draw a stroke: {source}: {:?}",
+                path(shapes[0])
+            );
+
+            let output = vectory::vim::to_svg_string(&drawing);
+            let reparsed = SvgDocument::parse(&output).expect("output parses");
+            let (round_trip, losses) = vectory::vim::from_svg(&reparsed).expect("output converts");
+            assert!(losses.is_empty());
+            assert!(path(leaves(&round_trip.shapes)[0]).is_empty(), "{output}");
+        }
+    }
+}
+
+#[test]
 fn existing_path_commands_and_empty_paths_are_preserved() {
     for name in ["path-commands", "empty-path"] {
         let document = document(name);
