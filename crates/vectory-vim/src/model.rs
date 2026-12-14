@@ -17,6 +17,7 @@ use crate::color::Color;
 
 /// A drawing: resolved geometry in user units, plus document metadata.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Drawing {
     /// Width of the viewport in user units.
     pub width: f64,
@@ -59,6 +60,7 @@ impl Drawing {
 /// so that a caller can place the same shape in several positions and resolve it
 /// with [`Shape::resolved_geometry`].
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Shape {
     /// What to draw, in the shape's own coordinate system.
     pub geometry: Geometry,
@@ -105,6 +107,7 @@ impl Shape {
 /// anything the other variants cannot express, so the model is closed over the
 /// shapes SVG has.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Geometry {
     /// An arbitrary shape.
     Path(Vec<PathCommand>),
@@ -305,6 +308,7 @@ impl Geometry {
 
 /// How a shape's inside is painted.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Paint {
     /// Nothing is painted.
     None,
@@ -329,6 +333,7 @@ impl Paint {
 
 /// The shape of an open subpath's end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Linecap {
     /// Stop at the end point.
     #[default]
@@ -362,6 +367,7 @@ impl Linecap {
 
 /// The shape of a corner between two segments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum Linejoin {
     /// Extend the outer edges until they meet.
     #[default]
@@ -395,6 +401,7 @@ impl Linejoin {
 
 /// How a self-intersecting shape is filled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum FillRule {
     /// Fill where a ray crosses a nonzero number of edges.
     #[default]
@@ -428,6 +435,7 @@ impl FillRule {
 /// [`Style::default`] paints as an element with no presentation attributes at
 /// all does.
 #[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Style {
     /// The fill paint. `None` leaves the value to inherit.
     pub fill: Option<Paint>,
