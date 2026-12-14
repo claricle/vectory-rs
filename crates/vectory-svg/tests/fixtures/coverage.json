@@ -1,0 +1,324 @@
+{
+  "files": [
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {},
+          "supported": {
+            "d": 2,
+            "height": 1,
+            "viewBox": 1,
+            "width": 1
+          },
+          "unknown": {}
+        },
+        "elements": {
+          "partly_supported": {},
+          "supported": {
+            "path": 2,
+            "svg": 1
+          },
+          "unknown": {}
+        }
+      },
+      "path": "empty-path.svg"
+    },
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {
+            "fill": 1,
+            "href": 1,
+            "id": 3,
+            "offset": 2,
+            "stop-color": 2,
+            "stop-opacity": 1,
+            "xlink:href": 2
+          },
+          "supported": {
+            "d": 1,
+            "height": 3,
+            "viewBox": 2,
+            "width": 3,
+            "x": 5,
+            "y": 5
+          },
+          "unknown": {}
+        },
+        "elements": {
+          "partly_supported": {
+            "desc": 1,
+            "title": 1
+          },
+          "supported": {
+            "defs": 1,
+            "path": 1,
+            "rect": 2,
+            "svg": 1,
+            "symbol": 1,
+            "use": 3
+          },
+          "unknown": {
+            "linearGradient": 1,
+            "stop": 2
+          }
+        }
+      },
+      "path": "gradients-defs-use.svg"
+    },
+    {
+      "parse_error": "malformed_path",
+      "path": "malformed-path.svg"
+    },
+    {
+      "parse_error": "malformed_transform",
+      "path": "malformed-transform.svg"
+    },
+    {
+      "parse_error": "malformed_xml",
+      "path": "malformed-xml.svg"
+    },
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {},
+          "supported": {},
+          "unknown": {}
+        },
+        "elements": {
+          "partly_supported": {},
+          "supported": {
+            "svg": 1
+          },
+          "unknown": {}
+        }
+      },
+      "path": "minimal.svg"
+    },
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {},
+          "supported": {
+            "cx": 1,
+            "cy": 1,
+            "d": 1,
+            "height": 2,
+            "r": 1,
+            "transform": 4,
+            "viewBox": 1,
+            "width": 2,
+            "x": 1,
+            "x1": 1,
+            "x2": 1,
+            "y": 1,
+            "y1": 1,
+            "y2": 1
+          },
+          "unknown": {}
+        },
+        "elements": {
+          "partly_supported": {},
+          "supported": {
+            "circle": 1,
+            "g": 2,
+            "line": 1,
+            "path": 1,
+            "rect": 1,
+            "svg": 1
+          },
+          "unknown": {}
+        }
+      },
+      "path": "nested-transforms.svg"
+    },
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {},
+          "supported": {
+            "d": 3,
+            "height": 1,
+            "viewBox": 1,
+            "width": 1
+          },
+          "unknown": {}
+        },
+        "elements": {
+          "partly_supported": {},
+          "supported": {
+            "path": 3,
+            "svg": 1
+          },
+          "unknown": {}
+        }
+      },
+      "path": "path-commands.svg"
+    },
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {
+            "fill": 5,
+            "fill-opacity": 1,
+            "fill-rule": 1,
+            "opacity": 1,
+            "stroke": 3,
+            "stroke-linecap": 1,
+            "stroke-linejoin": 1,
+            "stroke-opacity": 1,
+            "stroke-width": 2
+          },
+          "supported": {
+            "cx": 2,
+            "cy": 2,
+            "height": 3,
+            "r": 1,
+            "rx": 1,
+            "ry": 1,
+            "viewBox": 1,
+            "width": 3,
+            "x": 2,
+            "x1": 1,
+            "x2": 1,
+            "y": 2,
+            "y1": 1,
+            "y2": 1
+          },
+          "unknown": {}
+        },
+        "elements": {
+          "partly_supported": {},
+          "supported": {
+            "circle": 1,
+            "ellipse": 1,
+            "g": 1,
+            "line": 1,
+            "rect": 2,
+            "svg": 1
+          },
+          "unknown": {}
+        }
+      },
+      "path": "presentation.svg"
+    },
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {
+            "stroke": 1
+          },
+          "supported": {
+            "cx": 2,
+            "cy": 2,
+            "d": 1,
+            "height": 2,
+            "points": 2,
+            "r": 1,
+            "rx": 2,
+            "ry": 1,
+            "viewBox": 1,
+            "width": 2,
+            "x": 1,
+            "x1": 1,
+            "x2": 1,
+            "y": 1,
+            "y1": 1,
+            "y2": 1
+          },
+          "unknown": {}
+        },
+        "elements": {
+          "partly_supported": {},
+          "supported": {
+            "circle": 1,
+            "ellipse": 1,
+            "line": 1,
+            "path": 1,
+            "polygon": 1,
+            "polyline": 1,
+            "rect": 1,
+            "svg": 1
+          },
+          "unknown": {}
+        }
+      },
+      "path": "primitives.svg"
+    },
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {
+            "class": 1,
+            "id": 1,
+            "stroke-dasharray": 1,
+            "style": 1
+          },
+          "supported": {
+            "cx": 1,
+            "cy": 1,
+            "height": 3,
+            "r": 1,
+            "viewBox": 1,
+            "width": 3,
+            "x": 2,
+            "y": 2
+          },
+          "unknown": {
+            "attributeName": 1,
+            "from": 1,
+            "to": 1
+          }
+        },
+        "elements": {
+          "partly_supported": {
+            "style": 1,
+            "title": 1
+          },
+          "supported": {
+            "circle": 1,
+            "g": 1,
+            "rect": 1,
+            "svg": 1
+          },
+          "unknown": {
+            "animate": 1,
+            "div": 1,
+            "foreignObject": 1,
+            "text": 1
+          }
+        }
+      },
+      "path": "unsupported.svg"
+    },
+    {
+      "counts": {
+        "attributes": {
+          "partly_supported": {},
+          "supported": {
+            "cx": 1,
+            "cy": 1,
+            "height": 2,
+            "r": 1,
+            "viewBox": 1,
+            "width": 2,
+            "x": 1,
+            "y": 1
+          },
+          "unknown": {}
+        },
+        "elements": {
+          "partly_supported": {},
+          "supported": {
+            "circle": 1,
+            "rect": 1,
+            "svg": 1
+          },
+          "unknown": {}
+        }
+      },
+      "path": "viewbox-percent.svg"
+    }
+  ],
+  "schema_version": 1
+}

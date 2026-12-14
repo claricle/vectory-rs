@@ -93,3 +93,106 @@ pub fn report(document: &SvgDocument) -> CoverageReport {
     }
     report
 }
+
+/// Typed elements whose content is only partly interpreted.
+pub const PARTIAL_ELEMENTS: &[&str] = &["style", "title", "desc"];
+
+#[derive(Default)]
+struct StatusCounts<'a> {
+    supported: BTreeMap<&'a str, usize>,
+    partial: BTreeMap<&'a str, usize>,
+    unknown: BTreeMap<&'a str, usize>,
+}
+
+impl StatusCounts<'_> {
+    fn json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "partly_supported": self.partial,
+            "supported": self.supported,
+            "unknown": self.unknown,
+        })
+    }
+}
+
+/// Counts each element and attribute occurrence by name and support status.
+///
+/// See the v1 coverage schema for the distinction between supported,
+/// partly supported, and unknown content.
+pub fn counters(document: &SvgDocument) -> serde_json::Value {
+    let mut elements = StatusCounts::default();
+    let mut attributes = StatusCounts::default();
+    for node in document.root.descendants() {
+        let name = node.name.as_str();
+        let bucket = match &node.name {
+            SvgElementName::Other(_) => &mut elements.unknown,
+            _ if PARTIAL_ELEMENTS.contains(&name) => &mut elements.partial,
+            _ => &mut elements.supported,
+        };
+        *bucket.entry(name).or_default() += 1;
+
+        for (attribute, _) in &node.attributes {
+            let bucket = match attribute {
+                Attribute::Other(_) => &mut attributes.unknown,
+                _ if GEOMETRY_ATTRIBUTES.contains(attribute) => &mut attributes.supported,
+                _ => &mut attributes.partial,
+            };
+            *bucket.entry(attribute.as_str()).or_default() += 1;
+        }
+    }
+    serde_json::json!({
+        "attributes": attributes.json(),
+        "elements": elements.json(),
+    })
+}
+
+/// Measures the regular `.svg` files directly in a directory in path order.
+///
+/// Parse failures are represented by stable error codes alongside the valid
+/// entries. Returns an I/O error if the directory or any input cannot be read.
+pub fn directory_counters(directory: &std::path::Path) -> std::io::Result<serde_json::Value> {
+    use crate::SvgError;
+    use std::fs;
+
+    let mut paths = Vec::new();
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        let path = entry.path();
+        if path.extension().is_some_and(|extension| extension == "svg")
+            && entry.file_type()?.is_file()
+        {
+            paths.push((
+                entry.file_name().into_string().map_err(|name| {
+                    std::io::Error::new(
+                        std::io::ErrorKind::InvalidData,
+                        format!("SVG filename is not Unicode: {name:?}"),
+                    )
+                })?,
+                path,
+            ));
+        }
+    }
+    paths.sort_unstable();
+
+    let mut files = Vec::new();
+    for (name, path) in paths {
+        let bytes = fs::read(&path).map_err(|error| {
+            std::io::Error::new(error.kind(), format!("{}: {error}", path.display()))
+        })?;
+        let result = std::str::from_utf8(&bytes)
+            .map_err(|_| "invalid_utf8")
+            .and_then(|text| {
+                SvgDocument::parse(text).map_err(|error| match error {
+                    SvgError::Xml(_) => "malformed_xml",
+                    SvgError::MissingSvgRoot { .. } => "missing_svg_root",
+                    SvgError::Path(_) => "malformed_path",
+                    SvgError::Transform(_) => "malformed_transform",
+                    SvgError::Numeric { .. } => "malformed_numeric",
+                })
+            });
+        files.push(match result {
+            Ok(document) => serde_json::json!({ "counts": counters(&document), "path": name }),
+            Err(code) => serde_json::json!({ "parse_error": code, "path": name }),
+        });
+    }
+    Ok(serde_json::json!({ "files": files, "schema_version": 1 }))
+}
