@@ -1,6 +1,24 @@
 use vectory_svg::{Attribute, AttributeValue, SvgDocument};
 
 #[test]
+fn readme_documents_foreign_attribute_round_trips() {
+    let readme = include_str!("../../../README.md");
+    let paragraph = readme
+        .split("\n\n")
+        .map(|paragraph| paragraph.split_whitespace().collect::<Vec<_>>().join(" "))
+        .find(|paragraph| paragraph.contains("Attributes in a foreign namespace"))
+        .expect("README describes foreign attributes");
+
+    assert!(
+        !paragraph.contains("dropped during parsing"),
+        "README still says foreign attributes are dropped: {paragraph}"
+    );
+    for term in ["qualified names", "namespace bindings", "parse/serialize"] {
+        assert!(paragraph.contains(term), "README omits {term}: {paragraph}");
+    }
+}
+
+#[test]
 fn unknown_namespaced_attributes_keep_their_names_and_bindings() {
     let document = SvgDocument::parse(
         r#"<svg xmlns:editor="urn:example:editor" editor:label="draft" data-note="keep"/>"#,

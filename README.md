@@ -17,11 +17,13 @@ semantics belong to the VIM.
 **Elements.** Fifteen names are typed — `svg`, `g`, `path`, `rect`, `circle`,
 `ellipse`, `line`, `polyline`, `polygon`, `defs`, `use`, `symbol`, `style`,
 `title`, `desc` — and every other element is kept as `Other(name)`, so unknown
-content survives a parse/serialize cycle. Attributes in a foreign namespace
-(such as editor metadata from Inkscape or Illustrator) are dropped during
-parsing, because the model has no place to keep a namespace declaration and
-emitting a prefixed name without one would produce XML that cannot be read back.
-Those attributes never carry rendering semantics.
+content survives a parse/serialize cycle.
+
+Attributes in a foreign namespace, such as editor metadata from Inkscape or
+Illustrator, keep their qualified names, values, and namespace bindings through
+a parse/serialize cycle. The serializer declares each binding on the element
+that needs it. If a foreign namespace uses the reserved `xlink` prefix, the
+parser assigns it a different prefix while preserving the namespace URI.
 
 **Geometry attributes** are typed when a document is read: `d`, `points`,
 `viewBox`, `transform`, and the length-valued `x`, `y`, `dx`, `dy`, `width`,
