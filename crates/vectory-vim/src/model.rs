@@ -554,6 +554,11 @@ fn clamp_radius(value: f64, limit: f64) -> f64 {
 /// Radii larger than half the corresponding size are clamped, as SVG requires,
 /// and a zero radius in either direction gives square corners.
 fn rect_to_path(x: f64, y: f64, width: f64, height: f64, rx: f64, ry: f64) -> Vec<PathCommand> {
+    // SVG does not render a rectangle with either dimension zero. A collapsed
+    // outline could still paint a stroke; an empty path keeps it non-rendering.
+    if width == 0.0 || height == 0.0 {
+        return Vec::new();
+    }
     let rx = clamp_radius(rx, width / 2.0);
     let ry = clamp_radius(ry, height / 2.0);
     let right = x + width;
