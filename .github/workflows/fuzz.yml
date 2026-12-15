@@ -2,21 +2,29 @@ name: fuzz
 
 on:
   schedule:
-    # Weekly, on Mondays at 03:00 UTC.
-    - cron: '0 3 * * 1'
+    # Nightly at 03:00 UTC.
+    - cron: '0 3 * * *'
   workflow_dispatch:
 
 jobs:
   fuzz:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        target: [parse_svg, parse_path]
+        target: [parse_svg, parse_path, parse_transform, svg_to_vim]
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: claricle/vectory-testsuite
+          path: vectory-testsuite
       - uses: dtolnay/rust-toolchain@nightly
       - run: cargo install cargo-fuzz --locked
+      - run: python3 -m unittest discover -s fuzz/seeds -p 'test_*.py'
+      - run: python3 fuzz/seeds/generate.py crates/vectory-svg/tests/fixtures vectory-testsuite/corpus/svg
+      - run: cargo +nightly fuzz build ${{ matrix.target }}
       - run: cargo +nightly fuzz run ${{ matrix.target }} -- -max_total_time=300
       - uses: actions/upload-artifact@v4
         if: failure()
