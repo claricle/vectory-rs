@@ -413,10 +413,9 @@ impl<'a> Parser<'a> {
     fn run(&mut self) -> Result<(), PathError> {
         loop {
             self.position = number::skip_whitespace(self.bytes, self.position);
-            if self.position == self.bytes.len() {
+            let Some(&letter) = self.bytes.get(self.position) else {
                 return Ok(());
-            }
-            let letter = self.bytes[self.position];
+            };
             if !is_command_letter(letter) {
                 let kind = if letter.is_ascii_alphabetic() {
                     PathErrorKind::UnknownCommand(letter as char)
@@ -455,7 +454,11 @@ impl<'a> Parser<'a> {
             }
             first_group = false;
             self.position = number::skip_separator(self.bytes, self.position);
-            if self.position == self.bytes.len() || is_command_letter(self.bytes[self.position]) {
+            if self
+                .bytes
+                .get(self.position)
+                .is_none_or(|&byte| is_command_letter(byte))
+            {
                 return Ok(());
             }
         }
@@ -627,13 +630,10 @@ impl<'a> Parser<'a> {
     /// Converts a shared number error into the path error of the same meaning.
     fn map_number_error(&self, kind: NumberError, offset: usize) -> PathErrorKind {
         match kind {
-            NumberError::Missing | NumberError::UnknownUnit => {
-                if offset >= self.bytes.len() {
-                    PathErrorKind::UnexpectedEndOfInput
-                } else {
-                    PathErrorKind::UnexpectedCharacter(self.bytes[offset] as char)
-                }
-            }
+            NumberError::Missing | NumberError::UnknownUnit => match self.bytes.get(offset) {
+                Some(&byte) => PathErrorKind::UnexpectedCharacter(byte as char),
+                None => PathErrorKind::UnexpectedEndOfInput,
+            },
             NumberError::ExponentWithoutDigits => PathErrorKind::UnterminatedNumber,
             NumberError::OutOfRange => PathErrorKind::NumberOutOfRange,
         }
@@ -642,5 +642,19 @@ impl<'a> Parser<'a> {
     /// Builds an error at the given offset.
     fn error(&self, kind: PathErrorKind, offset: usize) -> PathError {
         PathError { kind, offset }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_path_data, PathErrorKind};
+
+    #[test]
+    fn truncated_arguments_report_end_of_input() {
+        for input in ["M", "M0", "M0 0L", "M0 0L1", "M0 0A1 1 0 0 0"] {
+            let error = parse_path_data(input).expect_err("incomplete arguments");
+            assert_eq!(error.kind, PathErrorKind::UnexpectedEndOfInput);
+            assert_eq!(error.offset, input.len());
+        }
     }
 }
