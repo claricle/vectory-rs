@@ -1,6 +1,13 @@
 name: Release rehearsal
 
 on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'Cargo.toml'
+      - 'crates/*/Cargo.toml'
+      - 'CHANGELOG.md'
   push:
     tags: ['v*']
 
