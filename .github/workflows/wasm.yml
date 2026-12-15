@@ -1,0 +1,29 @@
+name: wasm
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Build web package
+        run: wasm-pack build crates/vectory-wasm --target web --out-dir ../../pkg/web
+      - name: Build Node package
+        run: wasm-pack build crates/vectory-wasm --target nodejs --out-dir ../../pkg/nodejs
+      - name: Convert fixtures through Node bindings
+        run: node crates/vectory-wasm/tests/node-smoke.mjs
