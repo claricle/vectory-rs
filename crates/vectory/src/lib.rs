@@ -23,7 +23,9 @@
 )]
 
 pub mod svg_to_vim;
+pub mod vim_to_svg;
 
 pub use svg_to_vim::convert as svg_to_vim;
 pub use vectory_svg as svg;
 pub use vectory_vim as vim;
+pub use vim_to_svg::{convert as vim_to_svg, to_svg_string};
