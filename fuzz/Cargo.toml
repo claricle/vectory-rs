@@ -13,10 +13,25 @@ cargo-fuzz = true
 libfuzzer-sys = "0.4"
 vectory-svg = { path = "../crates/vectory-svg" }
 vectory-vim = { path = "../crates/vectory-vim" }
+vectory = { path = "../crates/vectory" }
 
 [[bin]]
 name = "parse_svg"
 path = "fuzz_targets/parse_svg.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_transform"
+path = "fuzz_targets/parse_transform.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "svg_to_vim"
+path = "fuzz_targets/svg_to_vim.rs"
 test = false
 doc = false
 bench = false
