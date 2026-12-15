@@ -1,0 +1,12 @@
+[package]
+name = "claricle-svg"
+description = "The claricle SVG model: parse, walk, transform, serialize, and convert to the eikogram Vector Image Model"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+vectory-svg = { path = "../vectory-svg", version = "0.1.0" }
+vectory-vim = { path = "../vectory-vim", version = "0.1.0" }

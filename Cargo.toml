@@ -5,6 +5,7 @@ members = [
     "crates/vectory-svg",
     "crates/vectory-vim",
     "crates/vectory-wasm",
+    "crates/claricle-svg",
 ]
 # The fuzz crate needs a nightly sanitizer build, so it is its own workspace and
 # `cargo fuzz` drives it. Nothing in the workspace depends on it.
