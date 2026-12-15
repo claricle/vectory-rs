@@ -1,0 +1,98 @@
+name: Release rehearsal
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'Cargo.toml'
+      - 'crates/*/Cargo.toml'
+      - 'CHANGELOG.md'
+  push:
+    tags: ['v*']
+
+# No publishing credentials or write permissions until 1.0 is approved.
+permissions:
+  contents: read
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      # Select all three together: Cargo stages unpublished workspace dependencies
+      # and verifies them in dependency order (svg, vim, vectory).
+      - name: Verify crates.io packages without publishing
+        run: cargo publish --dry-run -p vectory-svg -p vectory-vim -p vectory
+      - name: Check packaged metadata and README
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import tarfile
+          import tomllib
+
+          version = tomllib.loads(pathlib.Path('Cargo.toml').read_text())['workspace']['package']['version']
+          for name in ['vectory-svg', 'vectory-vim', 'vectory']:
+              prefix = f'{name}-{version}'
+              archive = pathlib.Path('target/package/tmp-crate') / f'{prefix}.crate'
+              with tarfile.open(archive) as package:
+                  manifest = tomllib.loads(package.extractfile(f'{prefix}/Cargo.toml').read().decode())
+                  metadata = manifest['package']
+                  for field in ['description', 'keywords', 'categories', 'readme', 'documentation']:
+                      assert metadata.get(field), f'{name}: missing {field}'
+                  readme = package.extractfile(f'{prefix}/' + metadata['readme']).read()
+                  assert readme == pathlib.Path('README.md').read_bytes(), f'{name}: README mismatch'
+          print('All three packaged metadata and README checks passed')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crate-packages
+          path: target/package/tmp-crate/*.crate
+          if-no-files-found: error
+
+  native:
+    needs: dry-run
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build native libraries
+        run: cargo build --release -p vectory-svg -p vectory-vim -p vectory
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.os }}
+          path: target/release/*.rlib
+          if-no-files-found: error
+
+  wasm:
+    needs: dry-run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Build web package
+        run: wasm-pack build crates/vectory-wasm --target web --out-dir ../../pkg/web
+      - name: Build Node package
+        run: wasm-pack build crates/vectory-wasm --target nodejs --out-dir ../../pkg/nodejs
+      - name: Verify Node bindings
+        run: node crates/vectory-wasm/tests/node-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm-packages
+          path: |
+            pkg/web
+            pkg/nodejs
+          include-hidden-files: true
+          if-no-files-found: error
