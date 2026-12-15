@@ -264,7 +264,8 @@ pub fn named_color(name: &str) -> Option<Color> {
     NAMED_COLORS
         .binary_search_by(|(candidate, _)| (*candidate).cmp(lower.as_str()))
         .ok()
-        .map(|index| NAMED_COLORS[index].1)
+        .and_then(|index| NAMED_COLORS.get(index))
+        .map(|&(_, color)| color)
 }
 
 /// Parses a CSS color.
@@ -304,15 +305,17 @@ fn parse_hex(hex: &str) -> Option<Color> {
     let components: Vec<u8> = match nibbles.len() {
         3 | 4 => nibbles.iter().map(|nibble| nibble * 16 + nibble).collect(),
         6 | 8 => nibbles
-            .chunks(2)
-            .map(|pair| pair[0] * 16 + pair[1])
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|[high, low]| high * 16 + low)
             .collect(),
         _ => return None,
     };
     Some(Color::rgba(
-        components[0],
-        components[1],
-        components[2],
+        *components.first()?,
+        *components.get(1)?,
+        *components.get(2)?,
         *components.get(3).unwrap_or(&255),
     ))
 }
@@ -331,9 +334,9 @@ fn parse_functional(body: &str) -> Option<Color> {
             None => 255,
         };
         return Some(Color::rgba(
-            parse_channel(parts[0])?,
-            parse_channel(parts[1])?,
-            parse_channel(parts[2])?,
+            parse_channel(parts.first()?)?,
+            parse_channel(parts.get(1)?)?,
+            parse_channel(parts.get(2)?)?,
             alpha,
         ));
     }
@@ -361,15 +364,10 @@ fn parse_functional(body: &str) -> Option<Color> {
             }
         }
     }
-    if channels.len() != 3 {
+    let &[red, green, blue] = channels.as_slice() else {
         return None;
-    }
-    Some(Color::rgba(
-        channels[0],
-        channels[1],
-        channels[2],
-        alpha.unwrap_or(255),
-    ))
+    };
+    Some(Color::rgba(red, green, blue, alpha.unwrap_or(255)))
 }
 
 /// Parses one color channel, a number in `0..=255` or a percentage.

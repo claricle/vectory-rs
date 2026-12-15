@@ -171,7 +171,7 @@ pub(crate) fn is_digit(byte: u8) -> bool {
 /// Skips XML whitespace and returns the new offset.
 pub(crate) fn skip_whitespace(bytes: &[u8], start: usize) -> usize {
     let mut position = start;
-    while position < bytes.len() && is_whitespace(bytes[position]) {
+    while bytes.get(position).copied().is_some_and(is_whitespace) {
         position += 1;
     }
     position
@@ -186,7 +186,7 @@ pub(crate) fn skip_whitespace(bytes: &[u8], start: usize) -> usize {
 /// requires.
 pub(crate) fn skip_separator(bytes: &[u8], start: usize) -> usize {
     let mut position = skip_whitespace(bytes, start);
-    if position < bytes.len() && bytes[position] == b',' {
+    if bytes.get(position) == Some(&b',') {
         position = skip_whitespace(bytes, position + 1);
     }
     position
@@ -204,18 +204,18 @@ pub(crate) fn number(bytes: &[u8], start: usize) -> Scanned<f64> {
 /// ten to the `m`.
 fn scan_number(bytes: &[u8], start: usize, exponents: bool) -> Scanned<f64> {
     let mut position = start;
-    if position < bytes.len() && (bytes[position] == b'+' || bytes[position] == b'-') {
+    if matches!(bytes.get(position), Some(b'+' | b'-')) {
         position += 1;
     }
     let mut integer_digits = 0;
-    while position < bytes.len() && is_digit(bytes[position]) {
+    while bytes.get(position).copied().is_some_and(is_digit) {
         position += 1;
         integer_digits += 1;
     }
     let mut fraction_digits = 0;
-    if position < bytes.len() && bytes[position] == b'.' {
+    if bytes.get(position) == Some(&b'.') {
         position += 1;
-        while position < bytes.len() && is_digit(bytes[position]) {
+        while bytes.get(position).copied().is_some_and(is_digit) {
             position += 1;
             fraction_digits += 1;
         }
@@ -223,14 +223,14 @@ fn scan_number(bytes: &[u8], start: usize, exponents: bool) -> Scanned<f64> {
     if integer_digits + fraction_digits == 0 {
         return Err((NumberError::Missing, start));
     }
-    if exponents && position < bytes.len() && bytes[position].eq_ignore_ascii_case(&b'e') {
+    if exponents && matches!(bytes.get(position), Some(b'e' | b'E')) {
         let marker = position;
         let mut exponent = position + 1;
-        if exponent < bytes.len() && (bytes[exponent] == b'+' || bytes[exponent] == b'-') {
+        if matches!(bytes.get(exponent), Some(b'+' | b'-')) {
             exponent += 1;
         }
         let digits_start = exponent;
-        while exponent < bytes.len() && is_digit(bytes[exponent]) {
+        while bytes.get(exponent).copied().is_some_and(is_digit) {
             exponent += 1;
         }
         if exponent == digits_start {
@@ -238,10 +238,10 @@ fn scan_number(bytes: &[u8], start: usize, exponents: bool) -> Scanned<f64> {
         }
         position = exponent;
     }
-    let text = match std::str::from_utf8(&bytes[start..position]) {
-        Ok(text) => text,
-        Err(_) => return Err((NumberError::Missing, start)),
-    };
+    let text = bytes
+        .get(start..position)
+        .and_then(|slice| std::str::from_utf8(slice).ok())
+        .ok_or((NumberError::Missing, start))?;
     let value = match text.parse::<f64>() {
         Ok(value) => value,
         Err(_) => return Err((NumberError::Missing, start)),
@@ -259,20 +259,20 @@ pub(crate) fn length(bytes: &[u8], start: usize) -> Scanned<Length> {
         Err((NumberError::ExponentWithoutDigits, _)) => scan_number(bytes, start, false)?,
         Err(error) => return Err(error),
     };
-    if position < bytes.len() && bytes[position] == b'%' {
+    if bytes.get(position) == Some(&b'%') {
         return Ok((Length::new(value, Unit::Percent), position + 1));
     }
     let mut end = position;
-    while end < bytes.len() && bytes[end].is_ascii_alphabetic() {
+    while bytes.get(end).is_some_and(u8::is_ascii_alphabetic) {
         end += 1;
     }
     if end == position {
         return Ok((Length::user_units(value), position));
     }
-    let name = match std::str::from_utf8(&bytes[position..end]) {
-        Ok(name) => name,
-        Err(_) => return Err((NumberError::UnknownUnit, position)),
-    };
+    let name = bytes
+        .get(position..end)
+        .and_then(|slice| std::str::from_utf8(slice).ok())
+        .ok_or((NumberError::UnknownUnit, position))?;
     match Unit::from_name(name) {
         Some(unit) => Ok((Length::new(value, unit), end)),
         None => Err((NumberError::UnknownUnit, position)),
@@ -284,9 +284,7 @@ pub(crate) fn length(bytes: &[u8], start: usize) -> Scanned<Length> {
 pub fn parse_length(text: &str) -> Option<Length> {
     let bytes = text.as_bytes();
     match length(bytes, 0) {
-        Ok((value, position)) if bytes[position..].iter().all(|byte| is_whitespace(*byte)) => {
-            Some(value)
-        }
+        Ok((value, position)) if skip_whitespace(bytes, position) == bytes.len() => Some(value),
         _ => None,
     }
 }
@@ -298,16 +296,16 @@ pub fn parse_length(text: &str) -> Option<Length> {
 pub(crate) fn angle(bytes: &[u8], start: usize) -> Scanned<f64> {
     let (value, position) = number(bytes, start)?;
     let mut end = position;
-    while end < bytes.len() && bytes[end].is_ascii_alphabetic() {
+    while bytes.get(end).is_some_and(u8::is_ascii_alphabetic) {
         end += 1;
     }
     if end == position {
         return Ok((value, position));
     }
-    let degrees = match &bytes[position..end] {
-        b"deg" => value,
-        b"grad" => value * 0.9,
-        b"rad" => value.to_degrees(),
+    let degrees = match bytes.get(position..end) {
+        Some(b"deg") => value,
+        Some(b"grad") => value * 0.9,
+        Some(b"rad") => value.to_degrees(),
         _ => return Err((NumberError::UnknownUnit, position)),
     };
     Ok((degrees, end))

@@ -442,26 +442,26 @@ pub fn parse_transform_list(input: &str) -> Result<Vec<TransformOp>, TransformEr
     let bytes = input.as_bytes();
     let mut position = number::skip_whitespace(bytes, 0);
     let mut ops = Vec::new();
-    while position < bytes.len() {
+    while let Some(&byte) = bytes.get(position) {
         let name_start = position;
         let name_end = name_end(bytes, position);
         if name_end == position {
             return Err(TransformError {
-                kind: TransformErrorKind::UnexpectedCharacter(bytes[position] as char),
+                kind: TransformErrorKind::UnexpectedCharacter(byte as char),
                 offset: position,
             });
         }
-        let name = match std::str::from_utf8(&bytes[position..name_end]) {
-            Ok(name) => name,
-            Err(_) => {
+        let name = match input.get(position..name_end) {
+            Some(name) => name,
+            None => {
                 return Err(TransformError {
-                    kind: TransformErrorKind::UnexpectedCharacter(bytes[position] as char),
+                    kind: TransformErrorKind::UnexpectedCharacter(byte as char),
                     offset: position,
                 })
             }
         };
         position = number::skip_whitespace(bytes, name_end);
-        if position >= bytes.len() || bytes[position] != b'(' {
+        if bytes.get(position) != Some(&b'(') {
             return Err(TransformError {
                 kind: TransformErrorKind::UnexpectedEndOfInput,
                 offset: name_end,
@@ -481,7 +481,7 @@ pub fn parse_transform_list(input: &str) -> Result<Vec<TransformOp>, TransformEr
 /// Finds the end of a function name: ASCII letters only.
 fn name_end(bytes: &[u8], start: usize) -> usize {
     let mut position = start;
-    while position < bytes.len() && bytes[position].is_ascii_alphabetic() {
+    while bytes.get(position).is_some_and(u8::is_ascii_alphabetic) {
         position += 1;
     }
     position
@@ -525,7 +525,7 @@ fn scan_arguments(
                 offset: position,
             });
         }
-        if bytes[position] == b')' {
+        if bytes.get(position) == Some(&b')') {
             position += 1;
             break;
         }
@@ -638,14 +638,32 @@ fn build_op(
 /// Converts a shared number error into the transform error of the same meaning.
 fn map_number_error(bytes: &[u8], kind: NumberError, offset: usize) -> TransformErrorKind {
     match kind {
-        NumberError::Missing | NumberError::UnknownUnit => {
-            if offset >= bytes.len() {
-                TransformErrorKind::UnexpectedEndOfInput
-            } else {
-                TransformErrorKind::UnexpectedCharacter(bytes[offset] as char)
-            }
-        }
+        NumberError::Missing | NumberError::UnknownUnit => match bytes.get(offset) {
+            Some(&byte) => TransformErrorKind::UnexpectedCharacter(byte as char),
+            None => TransformErrorKind::UnexpectedEndOfInput,
+        },
         NumberError::ExponentWithoutDigits => TransformErrorKind::UnterminatedNumber,
         NumberError::OutOfRange => TransformErrorKind::NumberOutOfRange,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_transform_list, TransformErrorKind};
+
+    #[test]
+    fn truncated_arguments_report_end_of_input() {
+        for input in ["translate(", "translate(1", "matrix(1 2 3 4 5", "rotate(1,"] {
+            let error = parse_transform_list(input).expect_err("incomplete arguments");
+            assert_eq!(error.kind, TransformErrorKind::UnexpectedEndOfInput);
+            assert_eq!(error.offset, input.len());
+        }
+    }
+
+    #[test]
+    fn non_ascii_function_name_reports_the_offending_byte() {
+        let error = parse_transform_list(" é(1)").expect_err("non-ASCII function");
+        assert_eq!(error.kind, TransformErrorKind::UnexpectedCharacter('Ã'));
+        assert_eq!(error.offset, 1);
     }
 }

@@ -528,17 +528,14 @@ impl AttributeValue {
         let bytes = text.as_bytes();
         match number::length(bytes, 0) {
             Ok((length, position)) => {
-                let trailing = bytes[position..]
-                    .iter()
-                    .take_while(|byte| number::is_whitespace(**byte))
-                    .count();
-                if position + trailing == bytes.len() {
+                let offset = number::skip_whitespace(bytes, position);
+                if offset == bytes.len() {
                     Ok(Self::Length(length))
                 } else {
                     Err(SvgError::Numeric {
                         attribute,
                         value: text.to_string(),
-                        offset: position + trailing,
+                        offset,
                     })
                 }
             }
